@@ -59,6 +59,29 @@ test('the actual official store and expression engine filter native image cards 
   assert.equal(cards(restored), 2); assert.equal(restored.bindings[0].value, 'all');
   assert.deepEqual(restored.actions, []); assert.equal(restored.stats.internalActions, 1);
 });
+test('a labeled Select preserves its optional placeholder separately from its live business value', () => {
+  const runtime = setupWrapper();
+  const source = `$kind = ""
+root = Stack([FormControl("类型", Select("kind", [SelectItem("park", "公园")], "请选择类型", null, $kind)), Button("重置", @Reset($kind))])`;
+  const current = () => runtime.controller.getSurface('mapped').components.find(node => node.component === 'OpenUiSelect');
+  runtime.replace(source);
+  assert.equal(current().label, '类型');
+  assert.equal(current().placeholder, '请选择类型');
+  assert.equal(current().value, '');
+  assert.equal(runtime.controller.setFieldValue('mapped', current().id, 'park'), true);
+  assert.equal(current().value, 'park');
+  assert.equal(dispatch(runtime, '重置'), true);
+  assert.equal(current().value, '');
+  assert.equal(current().placeholder, '请选择类型');
+  assert.deepEqual(JSON.parse(runtime.stateSnapshotJson()), { $kind: '' });
+  assert.throws(() => runtime.replace(source.replace('请选择类型', 'x'.repeat(501))), /PLACEHOLDER/);
+  runtime.replace('root=Stack([FormControl("类型",Select("kind",[SelectItem("park","公园")]))])');
+  assert.equal(current().label, '类型');
+  assert.equal(current().value, '');
+  assert.equal(Object.hasOwn(current(), 'placeholder'), false);
+  runtime.dispose();
+});
+
 test('Set runs locally, Reset restores declared defaults, and ToAssistant retains business context', () => {
   const session = createMappedSession(); const initial = unpack(session.replace(program));
   const parked = unpack(session.dispatchAction(labelId(initial, '只看公园')));

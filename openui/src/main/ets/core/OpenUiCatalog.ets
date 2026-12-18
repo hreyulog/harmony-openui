@@ -132,6 +132,12 @@ export class OpenUiCatalog {
         break;
       case 'OpenUiSelect': case 'OpenUiRadioGroup': {
         keys.push('field', 'label', 'value', 'options', 'required', 'disabled');
+        if (component.component === 'OpenUiSelect') {
+          keys.push('placeholder');
+          if (component.placeholder !== undefined && (typeof component.placeholder !== 'string' || component.placeholder.length > 500)) {
+            throw new Error('OPENUI_SELECT_PLACEHOLDER');
+          }
+        }
         if (!Array.isArray(component.options) || component.options.length < 1 || component.options.length > 100) { throw new Error('OPENUI_OPTIONS'); }
         const values: Set<string> = new Set<string>();
         for (const option of component.options) {

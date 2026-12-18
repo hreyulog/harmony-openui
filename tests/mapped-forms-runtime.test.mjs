@@ -226,6 +226,55 @@ test('a synchronous controller observer cannot lend its newer revision to an old
   }
 });
 
+test('locking a form from its input observer preserves the accepted value on subsequent submission', () => {
+  const receipts = [], observed = [];
+  const runtime = setup({ onAction: event => receipts.push(event) });
+  const result = runtime.replace('$name="first"\nroot=Stack([Form("profile",Buttons([Button("Submit",@ToAssistant("done"))]),[FormControl("Name",Input("name","","text",null,$name))])])');
+  const watcher = runtime.controller.subscribe(() => {
+    const formName = runtime.controller.getFormValues('forms', 'profile').name;
+    if (formName !== 'second' || runtime.controller.getSurface('forms').readOnly) return;
+    observed.push(JSON.parse(runtime.stateSnapshotJson()).$name);
+    runtime.controller.setReadOnly('forms', true);
+  });
+  assert.equal(edit(runtime, result, 'name', 'second'), true);
+  runtime.controller.unsubscribe(watcher);
+  assert.deepEqual(observed, ['second']);
+  assert.equal(edit(runtime, result, 'name', 'locked edit'), false);
+  runtime.controller.setReadOnly('forms', false);
+  assert.equal(dispatch(runtime, 'Submit'), true);
+  assert.equal(receipts[0].context.formState.profile.name, 'second');
+});
+
+test('a failed host field notification reports its error without publishing the committed input twice', () => {
+  const states = [], errors = [];
+  const runtime = setup({
+    onStateUpdate: json => states.push(JSON.parse(json).$name),
+    onFieldChange: () => { throw Error('host notification failed'); },
+    onError: message => errors.push(message)
+  });
+  const result = runtime.replace('$name="first"\nroot=Stack([Input("name","Name","text",null,$name)])');
+  assert.equal(edit(runtime, result, 'name', 'second'), true);
+  assert.deepEqual(states, ['first', 'second']);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /host notification failed/);
+});
+
+test('a subscriber autofilling a newly published program edits the replacement session', () => {
+  const errors = [], runtime = setup({ onError: message => errors.push(message) });
+  runtime.replace('root=Stack([TextContent("About to load")])');
+  const watcher = runtime.controller.subscribe(() => {
+    const surface = runtime.controller.getSurface('forms');
+    const input = surface.components.find(node => node.field === 'name');
+    if (!input || input.value !== 'default') return;
+    runtime.controller.unsubscribe(watcher);
+    runtime.controller.setFieldValue('forms', input.id, 'Autofilled', surface.revision);
+  });
+  runtime.replace('$name="default"\nroot=Stack([Input("name","Name","text",null,$name)])');
+  assert.equal(JSON.parse(runtime.stateSnapshotJson()).$name, 'Autofilled');
+  assert.equal(runtime.controller.getSurface('forms').components.find(node => node.field === 'name').value, 'Autofilled');
+  assert.deepEqual(errors, []);
+});
+
 test('a field edit published before program replacement cannot mutate the newly installed session', () => {
   const changes = [], runtime = setup({onFieldChange:event => changes.push(event)});
   const source = '$name="old"\nroot=Stack([Input("name","Name","text",null,$name)])';

@@ -25,7 +25,11 @@ export class OpenUiController {
   private observerSerial: number = 0;
   private pendingA2ui: string = '';
   private options: OpenUiControllerOptions;
-  constructor(options: OpenUiControllerOptions = {}) { this.options = options; }
+  private commitFieldEdit?: (event: OpenUiFieldChange) => boolean;
+  constructor(options: OpenUiControllerOptions = {}, commitFieldEdit?: (event: OpenUiFieldChange) => boolean) {
+    this.options = options;
+    this.commitFieldEdit = commitFieldEdit;
+  }
 
   subscribe(listener: () => void): number { const id = ++this.observerSerial; this.observers.set(id, listener); return id; }
   unsubscribe(id: number): void { this.observers.delete(id); }
@@ -128,14 +132,19 @@ export class OpenUiController {
     const values: Record<string, OpenUiFieldValue> = JSON.parse(surface.fieldValuesJson);
     let errors: Record<string, string> = JSON.parse(surface.fieldErrorsJson);
     const previous = OpenUiController.fieldValue(values, node);
+    const revision = surface.revision;
     const error = this.fieldMessage(node, value);
+    if (surface !== this.state.get(id) || surface.revision !== revision) { return false; }
     const previousError = Object.keys(errors).includes(componentId) ? errors[componentId] : '';
     if (previous === value && previousError === error) { return true; }
+    const event: OpenUiFieldChange = { surfaceId: id, sourceComponentId: componentId, field: node.field!,
+      form: OpenUiController.formName(surface.components, componentId), value, revision };
+    // A state-owning adapter publishes the evaluated tree itself. Publishing an
+    // interim override here would let subscribers see the field before its store.
+    if (this.commitFieldEdit?.(event)) { return true; }
     values[componentId] = value;
     errors = OpenUiController.updateError(errors, componentId, error);
     surface.fieldValuesJson = JSON.stringify(values); surface.fieldErrorsJson = JSON.stringify(errors);
-    const event: OpenUiFieldChange = { surfaceId: id, sourceComponentId: componentId, field: node.field!,
-      form: OpenUiController.formName(surface.components, componentId), value, revision: surface.revision };
     this.publish(); try { this.options.onFieldChange?.(event); } catch (_) {} return true;
   }
 

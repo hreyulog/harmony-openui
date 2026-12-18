@@ -164,13 +164,14 @@ export const mappedRegistry = [
   } },
   { name: 'Select', native: ['OpenUiSelect'], source: 'Select/schema.ts', map(id, p, c) {
     const name = fieldName(p.name), required = requiredRule(p.rules);
+    if (p.placeholder != null && (typeof p.placeholder !== 'string' || p.placeholder.length > 500)) throw Error('OPENUI_MAPPED_SELECT_PLACEHOLDER');
     const options = p.items.map(item => {
       if (item?.typeName !== 'SelectItem') throw Error('OPENUI_MAPPED_SELECT_ITEM');
       return { label: item.props.label, value: item.props.value };
     });
     const value = c.field(id, name, p.value, { kind: 'select', options, required });
     return { id, component: 'OpenUiSelect', field: name, label: fieldLabel(name, p.placeholder, c),
-      value, options, ...(required === undefined ? {} : { required }) };
+      value, options, ...(p.placeholder == null ? {} : { placeholder: p.placeholder }), ...(required === undefined ? {} : { required }) };
   } },
   { name: 'RadioItem', native: [], source: 'RadioGroup/schema.ts', dataOnly: true },
   { name: 'RadioGroup', native: ['OpenUiRadioGroup'], source: 'RadioGroup/index.tsx', map(id, p, c) {

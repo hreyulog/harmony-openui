@@ -857,6 +857,10 @@
             "type": "string",
             "const": "OpenUiSelect"
           },
+          "placeholder": {
+            "type": "string",
+            "maxLength": 500
+          },
           "field": {
             "$ref": "#/$defs/identifier"
           },

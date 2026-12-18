@@ -52,9 +52,8 @@ export class OpenUiMappedRuntime {
     this.controller = new OpenUiController({
       onRenderStatus: options.onRenderStatus,
       validationMessage: options.validationMessage,
-      onFieldChange: (event: OpenUiFieldChange): void => this.fieldChanged(event),
       onAction: (event: OpenUiActionReceipt): void => this.actionReceived(event)
-    });
+    }, (event: OpenUiFieldChange): boolean => this.fieldChanged(event));
     this.controller.apply({ kind: 'create', surfaceId });
   }
   static systemPrompt(): string { return getMappedSystemPrompt(); }
@@ -102,36 +101,45 @@ export class OpenUiMappedRuntime {
     this.ensure();
     // Invalid programs retain both the last native tree and its official store.
     const candidate = createMappedSession();
-    const generation = this.generation;
+    const previous = this.session;
+    const generation = this.generation + 1;
     let result: OpenUiMappedResult;
+    let revision: number;
     try {
       result = this.parse(candidate.replace(source));
-      this.controller.apply({ kind: 'components', surfaceId: this.surfaceId, components: result.components, replace: true, syncFieldValues: true });
-    } catch (error) { candidate.dispose(); throw error as Error; }
-    // A synchronous controller observer may have replaced or disposed this
-    // runtime while the accepted document was being published.
-    if (!this.current(generation)) { candidate.dispose(); return result; }
-    this.session.dispose(); this.session = candidate;
-    ++this.generation;
-    this.validationErrors(result);
-    this.stateUpdated();
+      // Observers may immediately edit a field when its document is published.
+      this.session = candidate; this.generation = generation;
+      revision = this.controller.apply({ kind: 'components', surfaceId: this.surfaceId, components: result.components, replace: true, syncFieldValues: true });
+    } catch (error) {
+      if (this.current(generation)) { this.session = previous; --this.generation; }
+      candidate.dispose(); throw error as Error;
+    }
+    previous.dispose();
+    if (this.current(generation, revision)) {
+      this.validationErrors(result);
+      if (this.current(generation, revision)) { this.stateUpdated(); }
+    }
     return result;
   }
-  private fieldChanged(event: OpenUiFieldChange): void {
-    const surface = this.controller.getSurface(this.surfaceId);
-    if (this.disposed || event.surfaceId !== this.surfaceId || !surface || surface.readOnly || surface.revision !== event.revision) { return; }
+  private fieldChanged(event: OpenUiFieldChange): boolean {
+    if (event.surfaceId !== this.surfaceId || this.disposed) { return false; }
     const generation = this.generation;
+    let revision: number;
     try {
-      const revision = this.patch(this.parse(this.session.setField(event.sourceComponentId, JSON.stringify(event.value))), generation);
-      if (this.current(generation, revision)) { this.options.onFieldChange?.(event); }
+      revision = this.patch(this.parse(this.session.setField(event.sourceComponentId, JSON.stringify(event.value))), generation);
     } catch (error) {
-      // The native controller accepts an input before calling this adapter. If
-      // evaluating its consequences fails, restore that visible input as well
-      // as the official store (the JS transaction already rolled itself back).
-      if (!this.current(generation)) { return; }
-      try { this.patch(this.parse(this.session.currentResult()), generation); } catch (_) {}
+      // The native control may already display the edit. Reproject the last
+      // accepted store value when its derived UI could not be evaluated.
+      if (this.current(generation)) {
+        try { this.patch(this.parse(this.session.currentResult()), generation); } catch (_) {}
+      }
       this.reportError(String(error));
+      return true;
     }
+    if (this.current(generation, revision)) {
+      try { this.options.onFieldChange?.(event); } catch (error) { this.reportError(String(error)); }
+    }
+    return true;
   }
   private actionReceived(event: OpenUiActionReceipt): void {
     if (this.disposed || event.surfaceId !== this.surfaceId || event.name !== 'mapped_action') { return; }

@@ -118,6 +118,21 @@ test('choice descriptions retain native option metadata while invalid descriptio
  }
 });
 
+test('the native Select contract accepts an optional bounded placeholder', () => {
+ const {Catalog} = setup();
+ const seat = fields().find(node => node.component === 'OpenUiSelect');
+ for (const placeholder of ['', '字'.repeat(500)]) {
+  assert.doesNotThrow(() => Catalog.validate({...seat, placeholder}));
+ }
+ for (const placeholder of [null, 42, '字'.repeat(501)]) {
+  assert.throws(() => Catalog.validate({...seat, placeholder}), /SELECT_PLACEHOLDER/);
+ }
+ const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '../schemas/native-ir.schema.json'), 'utf8'));
+ const branch = schema.items.oneOf.find(branch => branch.properties.component.const === 'OpenUiSelect');
+ assert.deepEqual(branch.properties.placeholder, {type: 'string', maxLength: 500});
+ assert.equal(branch.required.includes('placeholder'), false);
+});
+
 test('optional structured fields accept canonical empty values but reject whitespace defaults and submissions',()=>{
  const {c,Catalog}=setup();install(c);c.setFieldValue('s','name','Ada');c.setFieldValue('s','terms',true);
  for(const id of ['seat','date','time']){

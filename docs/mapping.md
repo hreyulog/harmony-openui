@@ -48,7 +48,7 @@ The reference UI signatures are pinned to that commit. This profile does not cla
 | `Select` | 既有 `OpenUiSelect` → ArkUI `Select` | 单选、`$state` 绑定、required 规则 / Single selection, state binding and required rule |
 | `SelectItem` | 选项数据 / Option data | `value`、`label`，不创建独立原生视图 / No separate native view |
 | `FormControl` | `Column` + 字段 + 可选说明文字 | 标签、受支持输入、提示 / Label, a supported field and optional hint |
-| `Input` | 既有 `OpenUiInput` → ArkUI `TextInput` | 单行文本、受控值；仅 `type="text"` / Controlled single-line text only |
+| `Input` | `OpenUiInput` / `OpenUiDatePicker` / `OpenUiTimePicker` | 文本、日期或时间 / Text, date or time |
 | `TextArea` | 既有 `OpenUiInput` → ArkUI `TextArea` | 多行文本、受控值；当前固定三行布局 / Controlled text; bounded three-row layout |
 | `CheckBoxItem` | 选项数据 / Choice data | 标签、说明、具名布尔默认值 / Label, description and named boolean default |
 | `CheckBoxGroup` | `Column` + 既有 `OpenUiCheckbox` + `Text` | 多选记录、组级 required / Boolean record and group-level required validation |
@@ -95,7 +95,9 @@ Form(name, buttons, fields = [])
 FormControl(label, input, hint?)
 ```
 
-- `Input.type` 仅支持 `"text"`；不将密码输入退化为明文。`TextArea.rows` 可省略或为 `3`，对应已有原生布局，并不承诺 Web 文本框的像素行高。Only text input is supported; password is not silently rendered as plain text. TextArea accepts omitted rows or `3`, using the established native geometry.
+- `Input.type` 支持 `"text"`（默认）、`"date"` 和 `"time"`。未选时可传空字符串。日期使用 `YYYY-MM-DD`（0001-01-01 至 5000-12-31），时间使用 24 小时制 `HH:mm`。不支持密码输入。Text is the default. Native date and time pickers accept an empty selection or the formats and limits above. Passwords are unsupported.
+- `TextArea.rows` 可省略或为 `3`。TextArea uses a three-row native layout.
+- `FormControl` 的标签与 `Select` 的占位文字分别显示。选中后显示选项的 `label`，提交时交给宿主的是 `value`。A wrapped Select keeps its placeholder until selection, displays the option label and submits its value.
 - `rules` 仅支持 `{required:true|false}`。`FormControl.input` 可为 `Input`、`TextArea`、`Select`、`CheckBoxGroup` 或 `RadioGroup`，不含 `SwitchGroup`。Only required validation is supported. SwitchGroup remains outside the upstream FormControl union.
 - `CheckBoxGroup` 的拼写包含大写 `B`。`CheckBoxItem` 的 `description` 是官方必填参数，不需要说明时传 `""`。`Buttons.direction` 默认 `"row"`，手机上的长标题可显式选 `"column"`。Use the exact component names and positional arguments; descriptions may be empty. Buttons default to a row.
 
@@ -118,6 +120,10 @@ choices = FormControl("偏好", CheckBoxGroup("choices", [CheckBoxItem("安静",
 具名 Form 中，主按钮的 `@ToAssistant` 先检查当前可见字段的 required 规则；空文本或空单选不通过，多选组至少勾选一项即可。不会要求每个复选项都为 true。未通过时只显示字段错误，不向宿主发送外部动作。次要或三级按钮可用于无需 required 校验的取消、导航动作；`@Set`、`@Reset` 继续是本地状态动作。Form 不能嵌套，字段名在同一范围内必须唯一。原生 profile 没有新增 `@Submit`。
 
 Inside a named Form, a primary ToAssistant button checks required fields before delivering the external action. Required text and select values must be nonempty; a required checkbox group needs at least one selection. Validation failure displays field errors without sending the external action. Secondary or tertiary actions can support cancellation and navigation without required validation. Set and Reset remain local. Forms cannot nest, and field names must be unique within their scope. This profile does not introduce Submit.
+
+从 0.6.3 起，`@Reset` 清除发起操作的表单和可见字段绑定到重置目标的表单的校验提示。其他表单的提示保留。宿主可以在 `controller.subscribe` 中读取最新字段值并同步锁定界面。示例见[分组预约](../demo/src/main/ets/pages/Reservations.ets)。
+
+In 0.6.3, `@Reset` clears feedback in its source form and in forms with visible fields bound to the reset state. Unrelated forms keep their messages. The host can read the latest values and lock the surface synchronously in a controller subscriber. See [Reservations](../demo/src/main/ets/pages/Reservations.ets).
 
 提交值在动作发生时从当前状态读取，字段值不能由模型预先写进 `@ToAssistant` 的 context 来代替。适配层返回一致的原生宿主格式：
 

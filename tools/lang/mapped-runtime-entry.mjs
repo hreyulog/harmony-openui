@@ -20,7 +20,8 @@ function temporalValue(kind, value) {
   if (kind !== 'date') return true;
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value && value >= '0001-01-01';
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value &&
+    value >= '0001-01-01' && value <= '5000-12-31';
 }
 function stableKey(value) {
   let hash = 2166136261;
@@ -265,14 +266,17 @@ export function createMappedSession() {
     // Root first is a convenient deterministic IR convention, not a renderer requirement.
     components.sort((a, b) => a.id === 'root' ? -1 : b.id === 'root' ? 1 : 0);
     currentActions = actions; currentFields = fields; currentLogicalFields = logicalFields;
-    const validationErrors = {};
-    for (const field of logicalFields.values()) {
+    current = { components, bindings, state: store.getSnapshot(), validationErrors: validationErrors(), errors: [], incomplete: false, unresolved: [], complete: true };
+    return current;
+  }
+  function validationErrors() {
+    const errors = {};
+    for (const field of currentLogicalFields.values()) {
       if (!validatedForms.has(field.formName) || !field.required) continue;
       if (field.kind === 'group' ? !Object.values(field.value).some(Boolean) : !field.value.trim())
-        validationErrors[field.componentId] = field.kind === 'group' ? 'group_required' : 'required';
+        errors[field.componentId] = field.kind === 'group' ? 'group_required' : 'required';
     }
-    current = { components, bindings, state: store.getSnapshot(), validationErrors, errors: [], incomplete: false, unresolved: [], complete: true };
-    return current;
+    return errors;
   }
   function formPayload(name) {
     const fields = {};
@@ -324,35 +328,59 @@ export function createMappedSession() {
       ensure(); if (!parsed) throw Error('OPENUI_MAPPED_NO_PROGRAM');
       const action = currentActions.get(componentId); if (!action) throw Error('OPENUI_MAPPED_ACTION_UNKNOWN');
       const { plan, formName } = action;
+      const previousValidation = new Set(validatedForms);
       if (action.validate && formName) {
-        validatedForms.add(formName); project();
-        if (Object.keys(current.validationErrors).some(id => [...currentLogicalFields.values()].some(field => field.formName === formName && field.componentId === id))) return result();
+        if (!validatedForms.has(formName)) {
+          validatedForms.add(formName);
+          current.validationErrors = validationErrors();
+        }
+        for (const field of currentLogicalFields.values()) {
+          if (field.formName === formName && current.validationErrors[field.componentId]) return result();
+        }
       }
-      const before = store.getSnapshot(), previousValidation = new Set(validatedForms); const outgoing = [];
+      const before = store.getSnapshot(), outgoing = [];
+      let projectionDirty = false;
+      function projectChanges() {
+        if (projectionDirty) {
+          project();
+          projectionDirty = false;
+        }
+      }
+      function writeState(target, value, options) {
+        if (!Object.is(store.get(target), value)) projectionDirty = true;
+        store.set(target, value, options);
+      }
       try {
         for (const step of plan.steps) {
           if (step.type === 'set') {
             if (!stateName(step.target) || !step.valueAST) throw Error('OPENUI_MAPPED_SET_TARGET');
-            store.set(step.target, evaluate(step.valueAST, context()));
+            writeState(step.target, evaluate(step.valueAST, context()));
             validateStore();
           } else if (step.type === 'reset') {
             for (const target of step.targets) {
               if (!stateName(target)) throw Error('OPENUI_MAPPED_RESET_TARGET');
-              store.set(target, parsed.stateDeclarations[target] ?? null, { pristine: true });
+              writeState(target, parsed.stateDeclarations[target] ?? null, { pristine: true });
             }
             validateStore();
-            validatedForms.clear();
+            if (validatedForms.size) {
+              // Scope feedback to the source form and the rendered fields bound to the targets.
+              validatedForms.delete(formName);
+              for (const binding of current.bindings) {
+                if (step.targets.includes(binding.target)) validatedForms.delete(binding.formName);
+              }
+              current.validationErrors = validationErrors();
+            }
           } else if (step.type === 'continue_conversation') {
             if (typeof step.message !== 'string') throw Error('OPENUI_MAPPED_ACTION_MESSAGE');
-            project();
+            projectChanges();
             outgoing.push({ name: 'continue_conversation', context: { message: step.message, ...(step.context === undefined ? {} : { context: step.context }),
               ...(formName ? formPayload(formName) : {}) } });
           } else if (step.type === 'open_url') {
             if (typeof step.url !== 'string' || !/^https:\/\//.test(step.url)) throw Error('OPENUI_MAPPED_ACTION_URL');
-            project(); outgoing.push({ name: 'open_url', context: { url: step.url, ...(formName ? formPayload(formName) : {}) } });
+            projectChanges(); outgoing.push({ name: 'open_url', context: { url: step.url, ...(formName ? formPayload(formName) : {}) } });
           }
         }
-        project();
+        projectChanges();
         stats.internalActions += plan.steps.filter(step => ['set', 'reset'].includes(step.type)).length;
         stats.externalActions += outgoing.length;
         return result(outgoing);

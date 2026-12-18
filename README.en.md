@@ -4,11 +4,57 @@
 
 [简体中文](README.md) | English
 
-**OpenUI Lang → native HarmonyOS ArkUI interfaces.**
+**Harmony OpenUI is a community-maintained native HarmonyOS renderer for OpenUI Lang.** It reuses the official OpenUI parser, state store and expression evaluator. AGenUI 1.6.0 and precompiled ArkUI controls render the supported declarations. Users can filter lists, edit forms and tap buttons locally. The host app supplies data, calls the model and handles business actions. [Supported components and actions](schemas/openui-mapped-support-v1.json)
 
-An independent community adapter that reuses the official OpenUI parser, renders model-generated component declarations with precompiled ArkUI components, and returns user actions to the host application. Built for choices, data entry, multistep forms, and result panels in chat. No WebView or on-device compilation of generated ArkTS is required.
+Version 0.6.3 keeps the 19 mapped declarations, fixes validation feedback across forms and select placeholders, and reduces repeated evaluations on button clicks. [0.6.3 verification](docs/verification-v063.md)
 
-This is not an official OpenUI or Huawei SDK. v0.6 gives the general mapping runtime a consistent native visual hierarchy, reusing the official OpenUI state / expression engine and existing native controls. It remains a bounded adaptation, not a complete OpenUI or ArkUI implementation.
+## Install and quick start
+
+Download [harmony-openui-0.6.3.har](https://github.com/hreyulog/harmony-openui/releases/download/v0.6.3/harmony-openui-0.6.3.har) and [SHA256SUMS](https://github.com/hreyulog/harmony-openui/releases/download/v0.6.3/SHA256SUMS) from the GitHub release. Save the HAR in the host module’s `libs/` directory. From the module directory, compare the SHA-256 printed by the first command with the entry for the same file in SHA256SUMS, then install it.
+
+```powershell
+Get-FileHash ./libs/harmony-openui-0.6.3.har -Algorithm SHA256
+ohpm install ./libs/harmony-openui-0.6.3.har
+```
+
+The package name is `@hreyulog/harmony-openui`. It targets API 24 and declares API 20 as its minimum. OHPM resolves the AGenUI dependency declared by the HAR. Put this page in `entry/src/main/ets/pages/Index.ets` of a Stage model project to render an interactive card from local declarations.
+
+```ts
+import { OpenUiActionReceipt, OpenUiMappedRuntime, OpenUiView } from '@hreyulog/harmony-openui';
+
+const program: string = '$choice = "No selection"\n' +
+  'root = Stack([Card([CardHeader("Weekend plan"), TextContent($choice), ' +
+  'Button("Choose park", @Set($choice, "Park selected")), ' +
+  'Button("Confirm", @ToAssistant("Confirm choice", {choice:$choice}))])])';
+
+@Entry
+@Component
+struct Index {
+  private runtime: OpenUiMappedRuntime = new OpenUiMappedRuntime('answer', {
+    onAction: (event: OpenUiActionReceipt): void => {
+      console.info(event.name + ' ' + JSON.stringify(event.context));
+    }
+  });
+
+  aboutToAppear(): void {
+    this.runtime.replace(program);
+  }
+
+  aboutToDisappear(): void {
+    this.runtime.dispose();
+  }
+
+  build() {
+    Column() {
+      OpenUiView({ controller: this.runtime.controller, surfaceId: 'answer' })
+    }.width('100%')
+  }
+}
+```
+
+Tap “Choose park” to see “Park selected” immediately. Tap “Confirm” to receive a `continue_conversation` event in the host’s `onAction` callback with the selection in `event.context`. To connect a model, supply the catalog using `OpenUiMappedRuntime.systemPrompt()` and pass the complete OpenUI Lang response to `replace(source)`. [Mapped API guide](docs/mapping.md) · [Public exports](openui/Index.ets)
+
+## Historical v0.6 device verification
 
 **v0.6: a consistent native visual hierarchy.** Headings, body text, captions, cards and three button priorities now receive explicit native styling. Equal-width filter columns, grouped preferences, highlighted submitted values and collapsed demo tools replace the earlier test-console presentation. The mapped catalog remains at 19 entries; no domain-specific widget was added. [Visual rules](docs/visual-design.md)
 
@@ -118,7 +164,7 @@ The model supplies declarations and content, rather than executable ArkTS. An ac
 - Six additional mappings: `Input`, `TextArea`, `CheckBoxItem`, `CheckBoxGroup`, `Buttons`, `Form`; 15 entries in total.
 - Existing native text editors and checkboxes, with boolean-record group state held by the official store.
 - Required-field / any-choice group validation and current `formName` / `formState` payloads, rather than model-guessed answers.
-- Remaining errors persist through editing; Reset clears validation state; new programs start with new defaults.
+- Editing preserves other validation errors. Reset clears feedback in the affected forms. New programs start with their declared defaults.
 - Structural work triggered inside native input callbacks is coalesced until the callback returns.
 - An independent filtered list → plan editor → result flow, with host-owned model requests and supplied facts.
 
@@ -147,52 +193,9 @@ The existing `OpenUiLanguageStream` API retains these features:
 
 The SDK contains no model network client. Selecting a component does not automatically place an order, make a payment, or operate another app.
 
-## Quick start
+## Legacy streaming and forms
 
-Build the HAR and add it as a local dependency to your HarmonyOS project, retaining its public OHPM dependencies. This repository does not currently document an npm or OHPM registry release of Harmony OpenUI. The compile target is HarmonyOS API 24, with a minimum compatible API of 20. Public exports are in [`openui/Index.ets`](openui/Index.ets).
-
-After building, run this in the host module directory:
-
-```powershell
-ohpm install D:/openui-build/har-01/artifacts/harmony-openui-0.4.0.har
-```
-
-Import the local package as `@hreyulog/harmony-openui`. The parser is bundled in the HAR; the host does not need a separate npm parser or model SDK.
-
-```ts
-import { OpenUiController, OpenUiActionReceipt, OpenUiLanguageStream,
-  OpenUiView } from '@hreyulog/harmony-openui';
-
-@Component
-struct GeneratedPanel {
-  private controller: OpenUiController = new OpenUiController({
-    onAction: (event: OpenUiActionReceipt): void => {
-      // The host decides whether to select, disable, run a tool,
-      // or request another model-generated interface.
-      console.info(event.name + ': ' + JSON.stringify(event.context));
-    }
-  });
-  private stream: OpenUiLanguageStream =
-    new OpenUiLanguageStream(this.controller, 'answer');
-
-  aboutToAppear(): void {
-    this.stream.replace('root = Stack([Text("Choose the next step", "heading"), ' +
-      'Option("Option A", "Example description", "Available", @Choose("a"))])');
-  }
-
-  build() {
-    OpenUiView({ controller: this.controller, surfaceId: 'answer' })
-  }
-}
-```
-
-Provide `OpenUiLanguageStream.systemPrompt()` as the model's system instruction, together with facts obtained by the host. For streaming content, call `append(chunk)` on the same stream in order, then `append('', true)` when the response ends. Use a new stream or `replace(source)` for a new complete response.
-
-`@Choose("a")` produces `name: 'choose', context: { value: 'a' }`. `@ToAssistant` and `@OpenUrl` also return action data only; the host implements their effects. See the [schema](schemas/openui-lang-v0.1.json) and [catalog definitions](tools/lang/library.mjs) for the supported syntax.
-
-The host explicitly calls `controller.setSelected(surfaceId, componentId)` and `controller.setReadOnly(surfaceId, true)` when appropriate. To continue, it runs a tool or requests another model response, then supplies the new interface to the stream. `onAction` itself only returns an event.
-
-## Forms and continuation
+`OpenUiLanguageStream` has its own component signatures. Use `OpenUiLanguageStream.systemPrompt()` for this catalog, feed chunks to `append(chunk)` in order, and finish with `append('', true)`. The form below uses this catalog. [Component definitions](tools/lang/library.mjs) · [Language schema](schemas/openui-lang-v0.1.json)
 
 The same catalog lets a model declare inputs without generating executable ArkTS or assembling the user's answers inside an action:
 
@@ -240,7 +243,7 @@ The v0.6 mapped demo connects image filtering and sorting to a plan editor. The 
 
 The demo uses explicitly fictional itinerary data to test interaction; it is not a live ticket search. It supports OpenAI-compatible and Anthropic-compatible HTTPS model requests. Keys entered through its configuration screen remain in memory. An optional developer configuration file must remain in the app-private directory, outside the package and repository.
 
-The current demo receives complete model HTTP responses and then feeds them to the parser in chunks. It does not implement provider SSE framing. The SDK can accept text chunks from a real network stream. After a choice, the host requests the result and updates the same surface.
+The demo host receives complete model HTTP responses. The legacy `OpenUiLanguageStream` accepts ordered text chunks from a network stream. The mapped API `OpenUiMappedRuntime.replace(source)` accepts a complete program. After a choice, the host requests the result and updates the same surface.
 
 The new native forms example has three stages: `trip → preferences → result`. With “Model form”, a real model generates the initial trip form. After submission, the host supplies a fixed preferences form; confirming its native sheet sends both sets of submitted values to the model for a read-only result, list, and project banner. “Reset example” uses local demonstration data throughout. Model output, submitted values, and actual image loading need separate checks. This flow does not search, reserve, or purchase tickets.
 

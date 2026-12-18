@@ -11,8 +11,8 @@ function fixture(){
  const intrinsicClass='class IntrinsicFixture {widthHint:number=0;revision:number=0;kind:string="";title:string="";onMeasured:(size:SizeResult)=>void=()=>{};'+intrinsicMethods+'}';
  const controls=read('render/OpenUiControlsLayout');
  const pickerMethods=controls.slice(controls.indexOf('  aboutToAppear():'),controls.indexOf('  onMeasureSize('));
- const accessibilityMethods=controls.slice(controls.indexOf('  private radioAccessibilityText('),controls.indexOf('  @Builder',controls.indexOf('  private radioAccessibilityText(')));
- const controlsClass='class ControlsFixture {kind:string="";label:string="";disabled:boolean=false;options:OpenUiSelectOption[]=[];stringValue:string="";numberValue:number=0;boolValue:boolean=false;controlState:string="";nativeValue:OpenUiFieldValue="";liveStringValue:string="";liveNumberValue:number=0;liveBoolValue:boolean=false;selectedDate:Date=new Date();selectedTime:Date=new Date(2000,0,1);dialogVisible:boolean=false;onModalReady:(close:()=>void)=>void=()=>{};onString:(value:string)=>void=()=>{};onNumber:(value:number)=>void=()=>{};onBoolean:(value:boolean)=>void=()=>{};'+pickerMethods+accessibilityMethods+'}';
+ const choiceMethods=controls.slice(controls.indexOf('  private selectedIndex('),controls.indexOf('  @Builder',controls.indexOf('  private selectedIndex(')));
+ const controlsClass='class ControlsFixture {kind:string="";label:string="";disabled:boolean=false;options:OpenUiSelectOption[]=[];stringValue:string="";numberValue:number=0;boolValue:boolean=false;controlState:string="";nativeValue:OpenUiFieldValue="";liveStringValue:string="";liveNumberValue:number=0;liveBoolValue:boolean=false;selectedDate:Date=new Date();selectedTime:Date=new Date(2000,0,1);dialogVisible:boolean=false;onModalReady:(close:()=>void)=>void=()=>{};onString:(value:string)=>void=()=>{};onNumber:(value:number)=>void=()=>{};onBoolean:(value:boolean)=>void=()=>{};'+pickerMethods+choiceMethods+'}';
  const view=read('render/OpenUiView');
  const methods=view.slice(view.indexOf('  aboutToAppear():'),view.indexOf('  build() {'));
  const fakeView='class ViewFixture { controller: OpenUiController = new OpenUiController(); surfaceId:string="s"; theme:OpenUiTheme=OpenUiThemes.create(); nativeInstance:number=0;visibleEpoch:number=0;errorLabel:string="";observerId:number=-1;epoch:number=0;contentWidth:number=0;outerWidth:number=0;eventSerial:number=0;refreshTimer:number=-1;lifetime:string="fixture";fingerprint:string="";mountedSurface:string="";manager:SurfaceManager|undefined;nativeSession:OpenUiNativeSession|undefined;details:Map<string,boolean>=new Map();getUIContext():UIContext {return {window:this.lifetime} as UIContext;}'+methods+'}';
@@ -415,6 +415,34 @@ test('atomic picker state applies a host rollback even when its value matches th
  time.onString=()=>{};time.changedTime({hour:9,minute:1});assert.equal(time.stringValue,'08:00','no native echo redraw has occurred yet');assert.equal(time.nativeValue,'09:01');
  time.controlState=JSON.stringify({value:'08:00',revision:12});time.receivedControl();assert.notEqual(time.selectedTime,original,'a real host rollback needs a new selected Date even though the old prop text is unchanged');assert.equal(time.selectedTime.getHours(),8);assert.equal(time.selectedTime.getMinutes(),0);assert.equal(time.nativeValue,'08:00');
  const rolledBack=time.selectedTime;time.controlState=JSON.stringify({value:'08:00',revision:13});time.receivedControl();assert.equal(time.selectedTime,rolledBack,'unrelated revisions with the same current native value do not reset an active picker');
+});
+
+test('native Select displays its placeholder only while there is no selection', () => {
+ const s = fixture();
+ const controller = new s.Controller();
+ controller.apply({kind: 'create', surfaceId: 's'});
+ const select = {id: 'root', component: 'OpenUiSelect', field: 'seat', label: '席别', placeholder: '请选择席别',
+  options: [{value: 'second', label: '二等座'}]};
+ controller.apply({kind: 'components', surfaceId: 's', components: [select]});
+ const view = new s.View();
+ view.controller = controller;
+ mount(view);
+ const native = s.hybridViews.get(view.nativeSession.ids.nativeId('root'));
+ const control = new s.Controls();
+ Object.assign(control, {kind: 'OpenUiSelect', label: native.controlLabel, placeholder: native.placeholder,
+  stringValue: native.stringValue, options: native.options});
+ control.aboutToAppear();
+ assert.equal(control.label, '席别');
+ assert.equal(control.selectedLabel(), '请选择席别');
+ assert.equal(control.selectedIndex(), -1);
+ control.changedString('second');
+ assert.equal(control.selectedLabel(), '二等座');
+ assert.equal(control.selectedIndex(), 0);
+ control.controlState = JSON.stringify({value: '', revision: 3});
+ control.receivedControl();
+ assert.equal(control.selectedLabel(), '请选择席别');
+ assert.equal(control.selectedIndex(), -1);
+ view.aboutToDisappear();
 });
 
 test('atomic controlled state rolls back strings, booleans and slider numbers to their original rendered values',()=>{

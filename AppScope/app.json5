@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.hreyulog.harmonyopenui.demo",
     "vendor": "hreyulog",
-    "versionCode": 6000001,
-    "versionName": "0.6.0",
+    "versionCode": 6000004,
+    "versionName": "0.6.3",
     "icon": "$media:app_icon",
     "label": "$string:app_name"
   }

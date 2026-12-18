@@ -4,11 +4,57 @@
 
 简体中文 | [English](README.en.md)
 
-**OpenUI Lang → HarmonyOS ArkUI 原生界面。**
+**Harmony OpenUI 是 OpenUI Lang 的 HarmonyOS 社区原生渲染器。** 它复用 OpenUI 官方解析器、状态存储和表达式引擎，将受支持的组件声明交给 AGenUI 1.6.0 和预编译的 ArkUI 控件渲染。用户可以在手机上筛选列表、填写表单和点击按钮，宿主应用负责提供数据、调用模型和处理业务动作。[组件与操作清单](schemas/openui-mapped-support-v1.json)
 
-一个独立的社区适配库：复用 OpenUI 官方解析器，以 AGenUI 为原生渲染后端，让模型输出的组件声明显示为鸿蒙界面，再把用户操作交回宿主应用。适合聊天里的方案选择、资料填写、多步骤表单和结果页面。无需 WebView，也不在设备上编译或执行模型生成的 ArkTS。
+0.6.3 保留了 19 类通用组件声明，修复了跨表单重置和下拉框提示文字，并减少了点击操作引起的重复求值。[0.6.3 验证记录](docs/verification-v063.md)
 
-这是社区项目，非 OpenUI 或华为官方 SDK。v0.6 完善通用映射的原生视觉层级，复用 OpenUI 官方状态、表达式引擎及既有原生控件，仍未完整实现 OpenUI Lang 或整个 ArkUI 组件体系。
+## 安装与快速上手
+
+从 GitHub Release 下载 [harmony-openui-0.6.3.har](https://github.com/hreyulog/harmony-openui/releases/download/v0.6.3/harmony-openui-0.6.3.har) 和 [SHA256SUMS](https://github.com/hreyulog/harmony-openui/releases/download/v0.6.3/SHA256SUMS)。将 HAR 放到宿主模块的 `libs/` 目录。在模块目录执行第一条命令，核对输出的 SHA-256 与清单中的同名文件一致，再执行安装命令。
+
+```powershell
+Get-FileHash ./libs/harmony-openui-0.6.3.har -Algorithm SHA256
+ohpm install ./libs/harmony-openui-0.6.3.har
+```
+
+包名为 `@hreyulog/harmony-openui`，目标 SDK 为 API 24，最低兼容 API 20。OHPM 会解析 HAR 声明的 AGenUI 依赖。将下面的代码放入 Stage 模型工程的 `entry/src/main/ets/pages/Index.ets`，即可用本地声明显示一张可交互的卡片。
+
+```ts
+import { OpenUiActionReceipt, OpenUiMappedRuntime, OpenUiView } from '@hreyulog/harmony-openui';
+
+const program: string = '$choice = "尚未选择"\n' +
+  'root = Stack([Card([CardHeader("周末计划"), TextContent($choice), ' +
+  'Button("选择公园", @Set($choice, "已选公园")), ' +
+  'Button("确认", @ToAssistant("确认选择", {choice:$choice}))])])';
+
+@Entry
+@Component
+struct Index {
+  private runtime: OpenUiMappedRuntime = new OpenUiMappedRuntime('answer', {
+    onAction: (event: OpenUiActionReceipt): void => {
+      console.info(event.name + ' ' + JSON.stringify(event.context));
+    }
+  });
+
+  aboutToAppear(): void {
+    this.runtime.replace(program);
+  }
+
+  aboutToDisappear(): void {
+    this.runtime.dispose();
+  }
+
+  build() {
+    Column() {
+      OpenUiView({ controller: this.runtime.controller, surfaceId: 'answer' })
+    }.width('100%')
+  }
+}
+```
+
+点击“选择公园”，卡片会在本地显示“已选公园”。再点“确认”，宿主的 `onAction` 会收到 `continue_conversation` 事件，所选值在 `event.context` 中。接入模型时，用 `OpenUiMappedRuntime.systemPrompt()` 提供组件目录，将返回的完整 OpenUI Lang 程序传给 `replace(source)`。[映射说明](docs/mapping.md) · [公开 API](openui/Index.ets)
+
+## v0.6 历史真机验证
 
 **v0.6：把原生视觉层级落实到渲染器。** 统一标题、正文、说明、卡片和三级按钮；筛选使用等分列，偏好开关和表单分组，结果突出实际提交值，示例调试工具默认收起。映射目录仍为 19 类，没有新增业务专用控件。[视觉规则](docs/visual-design.md)
 
@@ -118,7 +164,7 @@ flowchart LR
 - 新增 `Input`、`TextArea`、`CheckBoxItem`、`CheckBoxGroup`、`Buttons`、`Form` 六类映射，共 15 类。
 - 文本与多行输入复用已有 ArkUI 控件；多选记录由官方 store 保存，适配成已有原生 Checkbox。
 - 普通必填和“多选至少选一项”校验；提交返回当前 `formName` / `formState`，不靠模型猜用户答案。
-- 编辑后保留其余未解决错误；Reset 清空验证状态。新程序使用新默认值，不继承旧 native override。
+- 编辑后保留其余未解决错误，Reset 清除相关表单的校验提示。新程序使用其声明的默认值。
 - 输入回调栈内的结构更新会合并延后，避免中途进入原生解析器或销毁控件。
 - 独立“图文筛选 → 完善计划 → 整理结果”流程，模型与业务数据仍由示例宿主提供。
 
@@ -147,53 +193,9 @@ flowchart LR
 
 宿主决定模型接口、真实数据、工具执行、权限、历史和存储。库本身没有模型网络请求，不会因为点选而自动下单、付款或操作其他 App。
 
-## 最小接入
+## 旧版流式入口与表单
 
-将编译出的 HAR 作为本地依赖安装到 HarmonyOS 工程，保留它的公共 OHPM 依赖。开发环境为 HarmonyOS API 24，兼容版本 API 20；入口位于 `openui/Index.ets`。
-
-当前通过源码构建和本地 HAR 接入，尚未发布到 OHPM 注册中心。构建完成后，在宿主模块目录执行：
-
-```powershell
-ohpm install D:/openui-build/har-01/artifacts/harmony-openui-0.4.0.har
-```
-
-随后使用包名 `@hreyulog/harmony-openui` 导入。宿主无需另外安装 npm 解析器或模型 SDK。
-
-```ts
-import { OpenUiController, OpenUiActionReceipt, OpenUiLanguageStream,
-  OpenUiView } from '@hreyulog/harmony-openui';
-
-@Component
-struct GeneratedPanel {
-  private controller: OpenUiController = new OpenUiController({
-    onAction: (event: OpenUiActionReceipt): void => {
-      // 回传宿主；是否选中、禁用、调用工具或再次请求模型，由业务决定。
-      console.info(event.name + ': ' + JSON.stringify(event.context));
-    }
-  });
-  private stream: OpenUiLanguageStream =
-    new OpenUiLanguageStream(this.controller, 'answer');
-
-  aboutToAppear(): void {
-    this.stream.replace('root = Stack([Text("选择下一步", "heading"), ' +
-      'Option("方案 A", "示例说明", "可选", @Choose("a"))])');
-  }
-
-  build() {
-    OpenUiView({ controller: this.controller, surfaceId: 'answer' })
-  }
-}
-```
-
-把 `OpenUiLanguageStream.systemPrompt()` 作为模型的系统指令，并提供宿主已取得的数据。流式传输时，对同一个 stream 依次调用 `append(chunk)`，结束时调用 `append('', true)`。新的一次完整响应使用新的 stream，或 `replace(source)`。
-
-新映射入口的 `Form(name, Buttons([...]), fields)` 与下面的旧表单签名不同，使用对应的 `systemPrompt()`；详见[映射文档](docs/mapping.md)。
-
-`@Choose("a")` 回调为 `name: 'choose', context: { value: 'a' }`。`@ToAssistant` 与 `@OpenUrl` 只返回操作数据；宿主自行实现其效果。完整语法以 [生成的 schema](schemas/openui-lang-v0.1.json) 与 [目录定义](tools/lang/library.mjs) 为准。
-
-选中和只读由宿主显式调用 `controller.setSelected(surfaceId, componentId)`、`controller.setReadOnly(surfaceId, true)` 设置。需要继续处理时，由宿主调用工具或请求模型，再将新界面交给 stream；`onAction` 本身只回传事件。
-
-## 表单与继续执行
+`OpenUiLanguageStream` 使用独立的组件签名。用 `OpenUiLanguageStream.systemPrompt()` 生成提示词，按顺序调用 `append(chunk)`，结束时调用 `append('', true)`。下面的表单示例使用这个目录。[组件定义](tools/lang/library.mjs) · [语言 schema](schemas/openui-lang-v0.1.json)
 
 模型使用同一个目录声明表单，不生成 ArkTS，也不在 Action 中拼装用户答案：
 
@@ -241,7 +243,7 @@ v0.6 的映射示例由“图文筛选与排序”进入“完善计划”：列
 
 示例使用明确标注的虚构资料检查交互；不是实际订票查询。模型接口支持 OpenAI-compatible 与 Anthropic-compatible HTTPS 请求，API Key 在配置界面输入后仅存在内存。可选的开发者私有配置也必须留在应用私有目录，不能打进包。
 
-示例的模型 HTTP 请求当前为完整响应，再按块送入解析器；SDK 本身支持真实网络流提供的任意文本分块。点击选择后，同一个 Surface 显示宿主处理后的结果。
+示例宿主接收完整的模型 HTTP 响应。旧版 `OpenUiLanguageStream` 可按顺序接收网络文本分块，通用接口 `OpenUiMappedRuntime.replace(source)` 接收完整程序。点击选择后，同一个 Surface 显示宿主处理后的结果。
 
 新增“原生表单”示例分为 `trip → preferences → result` 三步。选择“模型表单”后，真实模型生成首张出行表单；用户提交后，宿主提供固定的偏好表单，原生确认弹层通过后再把两步的实际字段交给模型生成只读结果、列表和项目横幅。选择“重置示例”则全程使用本地演示数据。模型是否生成成功、字段是否正确提交与图片是否实际加载，需要分别检查；流程不查询、预订或付款。
 

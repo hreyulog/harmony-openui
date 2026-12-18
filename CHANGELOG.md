@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.3
+
+- Share the parser and common dependencies between the two OpenUI Lang entry points. The HAR shrank from 1,202,697 to 785,720 bytes.
+- Commit mapped edits before notifying subscribers, including when a host locks a surface immediately or fills a newly published form.
+- Preserve unrelated validation feedback on reset, keep Select placeholders visible inside FormControl, and enforce the native date picker range.
+- Avoid extra evaluations for validation and unchanged external actions. Capture live form values in order for mixed action sequences.
+- Add a two-form demo, bilingual installation examples and CI checks. See [verification](docs/verification-v063.md) for the consumer build and device results.
+
 ## 0.6.0 — 2026-10-21
 
 - Give headings, body text and captions distinct native typography; preserve mapped button priorities through explicit native backgrounds, borders and centered labels.
