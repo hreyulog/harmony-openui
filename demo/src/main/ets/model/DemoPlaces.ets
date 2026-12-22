@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 export interface Place { id: string; title: string; kind: string; duration: string; detail: string; image: string; rank: number; }
 // Host facts are intentionally fictional. Photos illustrate activity categories,
 // not these fictional venues. The model creates UI, not a search result dataset.

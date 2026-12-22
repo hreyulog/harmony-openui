@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // The parser and action evaluator below are the upstream implementation, not a new DSL parser.
 import { createStreamingParser, evaluate } from '@openuidev/lang-core';
 import schema from '../../schemas/openui-lang-v0.1.json' with { type: 'json' };

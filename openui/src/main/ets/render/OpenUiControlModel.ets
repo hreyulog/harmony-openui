@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { OpenUiComponent, OpenUiFieldValue, OpenUiSurface } from '../core/OpenUiTypes';
 export interface OpenUiControlState { value: OpenUiFieldValue; revision: number; }
 

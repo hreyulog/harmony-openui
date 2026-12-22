@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 /** Disabled in distributed builds. Diagnostic staging may enable numeric-only logs. */
 export class OpenUiRenderDiagnostics {
   static enabled: boolean = false;

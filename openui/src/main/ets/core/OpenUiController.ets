@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { OpenUiCatalog } from './OpenUiCatalog';
 import { OpenUiActionReceipt, OpenUiChange, OpenUiComponent, OpenUiControllerOptions, OpenUiFieldChange, OpenUiFieldValue,
   OpenUiRenderEvent, OpenUiRenderStatus, OpenUiSurface, OpenUiUpdateMode, OpenUiUserAction } from './OpenUiTypes';

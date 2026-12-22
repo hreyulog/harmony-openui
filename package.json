@@ -3,7 +3,7 @@
   "version": "0.6.3",
   "private": true,
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "build:lang": "node tools/build-lang.mjs",

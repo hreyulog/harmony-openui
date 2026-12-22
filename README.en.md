@@ -265,4 +265,6 @@ Upstream references: [OpenUI architecture](https://www.openui.com/docs/openui-la
 
 ## License
 
-The adapter, state layer, rendering integration, demo, and tools are Apache-2.0. The official OpenUI parser and Zod retain MIT licensing. AGenUI's main library is Apache-2.0; its native dependencies retain LGPL-2.1, MIT, and other applicable licenses. See [LICENSE](LICENSE), [NOTICE](NOTICE), [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES), and [native dependency notes](docs/third-party-native.md).
+The original adapter, state layer, rendering integration, demo, and tools are licensed under [MITNC-1.0](LICENSE) (MIT + NO CLAUDE). Commercial use, modification, and redistribution are permitted under its terms, including the exclusion of Anthropic and related parties defined in Section 2.
+
+The official OpenUI parser and Zod retain MIT licensing. AGenUI's main library is Apache-2.0; its native dependencies retain LGPL-2.1, MIT, and other applicable licenses. See [LICENSE](LICENSE), [NOTICE](NOTICE), [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES), and [native dependency notes](docs/third-party-native.md).

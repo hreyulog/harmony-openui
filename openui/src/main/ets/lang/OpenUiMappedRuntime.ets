@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { createMappedSession, getMappedSystemPrompt, getMappedLibrarySchema, getMappedSupportManifest, MappedSession } from '../generated/OpenUiMappedRuntime';
 import { OpenUiController } from '../core/OpenUiController';
 import { OpenUiCatalog } from '../core/OpenUiCatalog';

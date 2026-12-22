@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { common } from '@kit.AbilityKit';
 import { AGenUIContainer, ISurfaceManagerListener, Surface, SurfaceManager } from '@agenui/agenui';
 import { OpenUiController } from '../core/OpenUiController';

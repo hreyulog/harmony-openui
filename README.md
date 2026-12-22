@@ -265,4 +265,6 @@ Host 测试检验解析、状态与回调契约；HAR / HAP 构建检验 ArkTS �
 
 ## License
 
-适配器、状态层、渲染集成、示例与工具采用 Apache-2.0。官方 OpenUI 解析器和 Zod 保留 MIT；AGenUI 主体为 Apache-2.0，其原生依赖保留 LGPL-2.1、MIT 等许可。见 [LICENSE](LICENSE)、[NOTICE](NOTICE)、[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) 与 [原生依赖说明](docs/third-party-native.md)。
+本项目的适配器、状态层、渲染集成、示例与工具采用 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）许可。除第 2 条所列的 Anthropic、其关联实体及相关主体外，其他用户可依条款商用、修改和分发。
+
+官方 OpenUI 解析器和 Zod 保留 MIT；AGenUI 主体为 Apache-2.0，其原生依赖保留 LGPL-2.1、MIT 等许可。见 [LICENSE](LICENSE)、[NOTICE](NOTICE)、[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) 与 [原生依赖说明](docs/third-party-native.md)。

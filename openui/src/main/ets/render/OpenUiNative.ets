@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Uses the public AGenUI A2UIComponent extension contract and native Surface action API.
 import { AGenUI, A2UIComponent, A2UIComponentProps, CustomView, SurfaceManager } from '@agenui/agenui';
 import { UIContext } from '@kit.ArkUI';

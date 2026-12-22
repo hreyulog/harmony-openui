@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { common } from '@kit.AbilityKit';
 import fs from '@ohos.file.fs';
 import router from '@ohos.router';

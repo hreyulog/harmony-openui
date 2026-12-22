@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { http } from '@kit.NetworkKit';
 
 export interface DemoModelConfig { endpoint: string; model: string; apiKey: string; protocol: string; }

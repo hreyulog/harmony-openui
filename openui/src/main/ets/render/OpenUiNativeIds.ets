@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { OpenUiComponent } from '../core/OpenUiTypes';
 
 /** AGenUI 1.6's hybrid view registry is global and keyed only by node ID. */

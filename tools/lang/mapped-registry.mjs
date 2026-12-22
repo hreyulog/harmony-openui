@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Component signatures are a bounded subset of upstream react-ui at the pinned
 // reference below. Only lang-core and Zod execute here; there is no React runtime.
 import { createLibrary, defineComponent, action, markReactive } from '@openuidev/lang-core';

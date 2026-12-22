@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { OpenUiComponent, OpenUiFieldValue, OpenUiText } from './OpenUiTypes';
 
 /** Explicit native capability set; not a claim of full ArkUI or A2UI conformance. */

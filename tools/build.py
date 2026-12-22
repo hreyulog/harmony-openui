@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Build in a fresh directory outside the checkout, with optional private signing."""
 from pathlib import Path
 import argparse, datetime, json, os, re, shutil, subprocess, tarfile, zipfile

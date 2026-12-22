@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Artifact boundaries checked without SDK, network, or signing material."""
 from pathlib import Path
 import importlib.util

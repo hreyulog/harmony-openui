@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { createStreamingParser, createStore, evaluate, evaluateRoot, resolveStateField, tokenize, split, parseExpression } from '@openuidev/lang-core';
 import { mappedLibrary, mappedRegistry, mappedSupport } from './mapped-registry.mjs';
 import { mappedSystemPrompt } from './mapped-system-prompt.generated.mjs';

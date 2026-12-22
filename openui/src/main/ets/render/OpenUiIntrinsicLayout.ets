@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { OpenUiTheme, OpenUiThemes } from './OpenUiTheme';
 import { OpenUiRenderDiagnostics } from './OpenUiRenderDiagnostics';
 export interface OpenUiFactValue { label: string; value: string; }

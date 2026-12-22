@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 export { OpenUiController } from './src/main/ets/core/OpenUiController';
 export { OpenUiCatalog } from './src/main/ets/core/OpenUiCatalog';
 export { OpenUiComponent, OpenUiFact, OpenUiText, OpenUiBinding, OpenUiSurface,

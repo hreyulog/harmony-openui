@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 /** All renderer dimensions are logical vp; typography follows the same scale. */
 export interface OpenUiPalette {
   canvas: string; surface: string; group: string; text: string; secondary: string; divider: string;

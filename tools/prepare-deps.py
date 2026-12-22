@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 """Fetch and verify the public pinned AGenUI dependency; does not build or sign."""
 from pathlib import Path
 import argparse, json

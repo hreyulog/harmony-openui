@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { OpenUiComponent, OpenUiFact, OpenUiSurface, OpenUiText } from '../core/OpenUiTypes';
 import { OpenUiTheme } from './OpenUiTheme';
 import { OpenUiNativeIds } from './OpenUiNativeIds';

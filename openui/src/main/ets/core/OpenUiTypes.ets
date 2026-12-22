@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 export interface OpenUiBinding { path: string; }
 export type OpenUiText = string | OpenUiBinding;
 export interface OpenUiFact { label: OpenUiText; value: OpenUiText; }

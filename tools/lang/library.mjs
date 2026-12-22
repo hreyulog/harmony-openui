@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import { createLibrary, defineComponent, defineAction, action } from '@openuidev/lang-core';
 import { z } from 'zod/v4';
 
